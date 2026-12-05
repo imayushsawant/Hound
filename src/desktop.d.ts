@@ -23,6 +23,14 @@ export interface SaveResumeResult {
   error?: string;
 }
 
+export interface ReadResumeResult {
+  success: boolean;
+  data?: Uint8Array;
+  fileName?: string;
+  mimeType?: string;
+  error?: string;
+}
+
 export interface ResumesPathInfo {
   currentPath: string;
   defaultPath: string;
@@ -58,6 +66,8 @@ declare global {
       openDataFolder?: () => Promise<boolean>;
       selectResumeFile?: () => Promise<SelectedResumeFile | null>;
       saveResumeFile?: (input: SaveResumeInput) => Promise<SaveResumeResult>;
+      readResumeFile?: (relativePath: string) => Promise<ReadResumeResult>;
+      removeResumeFile?: (relativePath: string) => Promise<boolean>;
       openResumesFolder?: () => Promise<string>;
       openPath?: (path: string) => Promise<boolean>;
       showItemInFolder?: (path: string) => Promise<boolean>;
