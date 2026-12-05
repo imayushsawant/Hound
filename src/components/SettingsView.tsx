@@ -45,7 +45,7 @@ export function SettingsView({
 }) {
   const input = useRef<HTMLInputElement>(null);
   const recycleBinHeading = useId();
-  const [appVersion, setAppVersion] = useState("1.1.0");
+  const [appVersion, setAppVersion] = useState("2.0.0");
   const [resumesInfo, setResumesInfo] = useState<ResumesPathInfo>({
     currentPath: "Default app data folder",
     defaultPath: "",
