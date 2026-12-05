@@ -11,27 +11,27 @@ Get the latest official release for Windows (x64):
 
 | Package | Download Link | Type |
 | :--- | :--- | :--- |
-| **Windows Installer** *(Recommended)* | [**Download Hound-Setup-2.0.0.exe**](https://github.com/imayushsawant/Hound/releases/download/v2.0.0/Hound-Setup-2.0.0.exe) | Standard `.exe` setup wizard with Desktop & Start Menu shortcuts |
-| **Portable Version** | [**Download Hound-2.0.0-win.zip**](https://github.com/imayushsawant/Hound/releases/download/v2.0.0/Hound-2.0.0-win.zip) | Standalone portable archive — extract and run without installing |
+| **Windows Installer** *(Recommended)* | [**Download Hound-Setup-2.0.1.exe**](https://github.com/imayushsawant/Hound/releases/download/v2.0.1/Hound-Setup-2.0.1.exe) | Standard `.exe` setup wizard with Desktop & Start Menu shortcuts |
+| **Portable Version** | [**Download Hound-2.0.1-win.zip**](https://github.com/imayushsawant/Hound/releases/download/v2.0.1/Hound-2.0.1-win.zip) | Standalone portable archive — extract and run without installing |
 
 👉 **[View all releases & changelogs on GitHub](https://github.com/imayushsawant/Hound/releases/latest)**
 
 ### Installation Guide
 
-1. **Download the installer**: Click [**Hound-Setup-2.0.0.exe**](https://github.com/imayushsawant/Hound/releases/download/v2.0.0/Hound-Setup-2.0.0.exe).
+1. **Download the installer**: Click [**Hound-Setup-2.0.1.exe**](https://github.com/imayushsawant/Hound/releases/download/v2.0.1/Hound-Setup-2.0.1.exe).
 2. **Run Setup**:
-   - Double-click `Hound-Setup-2.0.0.exe`.
+   - Double-click `Hound-Setup-2.0.1.exe`.
    - **Windows SmartScreen / Unverified Publisher Warning**: Since Hound is a free and open-source project without an expensive corporate code-signing certificate (~$400/year), Windows Defender SmartScreen may display a *"Windows protected your PC"* or *"Unknown Publisher"* prompt.
    - **If you see "More info"**: Click **More info** → **Run anyway** to launch the installer.
    - **If Windows 11 blocks it without a "Run anyway" button** (Smart App Control):
      Windows attaches a "Mark of the Web" tag to internet downloads. You can unblock the installer in seconds using either method:
      - **PowerShell (Fastest)**: Open PowerShell and run:
        ```powershell
-       Unblock-File -Path "$HOME\Downloads\Hound-Setup-2.0.0.exe"
+       Unblock-File -Path "$HOME\Downloads\Hound-Setup-2.0.1.exe"
        ```
        *(Adjust the path if you saved the file in a different folder, then double-click the installer again).*
-     - **File Explorer**: Right-click `Hound-Setup-2.0.0.exe` → **Properties** → check the **☑ Unblock** box at the bottom of the **General** tab → click **Apply** / **OK**, then run the installer.
-   - *(Prefer not installing? You can also download the portable [**Hound-2.0.0-win.zip**](https://github.com/imayushsawant/Hound/releases/download/v2.0.0/Hound-2.0.0-win.zip), extract it, and run `Hound.exe` directly).*
+     - **File Explorer**: Right-click `Hound-Setup-2.0.1.exe` → **Properties** → check the **☑ Unblock** box at the bottom of the **General** tab → click **Apply** / **OK**, then run the installer.
+   - *(Prefer not installing? You can also download the portable [**Hound-2.0.1-win.zip**](https://github.com/imayushsawant/Hound/releases/download/v2.0.1/Hound-2.0.1-win.zip), extract it, and run `Hound.exe` directly).*
 3. **Follow the Wizard**:
    - Choose your preferred installation directory (defaults to your local programs folder).
    - Let the installer automatically create Desktop and Start Menu shortcuts.
@@ -124,12 +124,12 @@ Hound uses `electron-builder` to package standalone desktop installers.
 npm run dist:win
 ```
 
-The resulting installer (`Hound-Setup-2.0.0.exe`) and portable archive (`Hound-2.0.0-win.zip`) will be generated inside the `release/` directory.
+The resulting installer (`Hound-Setup-2.0.1.exe`) and portable archive (`Hound-2.0.1-win.zip`) will be generated inside the `release/` directory.
 
 ### Automated Cloud Releases (GitHub Actions)
 
 This repository includes a ready-to-run GitHub Actions workflow (`.github/workflows/release.yml`):
-- Pushing any version tag (e.g., `git tag v2.0.0 && git push origin v2.0.0`) automatically builds `Hound-Setup-2.0.0.exe` on a clean Windows runner and publishes a new GitHub Release with installer binaries attached.
+- Pushing any version tag (e.g., `git tag v2.0.1 && git push origin v2.0.1`) automatically builds `Hound-Setup-2.0.1.exe` on a clean Windows runner and publishes a new GitHub Release with installer binaries attached.
 - You can also manually trigger a release from the **Actions** tab on GitHub by clicking **Run workflow**.
 
 ---
