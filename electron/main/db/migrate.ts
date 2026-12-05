@@ -7,7 +7,12 @@ interface Migration {
   version: number;
   name: string;
   checksum: string;
+  alternateChecksum: string;
   sql: string;
+}
+
+function sha256(content: string): string {
+  return createHash("sha256").update(content).digest("hex");
 }
 
 export function readMigrations(directory: string): Migration[] {
@@ -20,8 +25,15 @@ export function readMigrations(directory: string): Migration[] {
       if (!Number.isSafeInteger(version) || version < 1) {
         throw new Error(`Invalid migration number: ${name}`);
       }
-      const sql = readFileSync(join(directory, name), "utf8");
-      return { version, name, sql, checksum: createHash("sha256").update(sql).digest("hex") };
+      const sql = readFileSync(join(directory, name), "utf8").replace(/\r\n/g, "\n");
+      const crlfSql = sql.replace(/\n/g, "\r\n");
+      return {
+        version,
+        name,
+        sql,
+        checksum: sha256(sql),
+        alternateChecksum: sha256(crlfSql),
+      };
     })
     .sort((a, b) => a.version - b.version);
   if (migrations.length === 0) throw new Error("No SQL migrations found");
@@ -48,7 +60,9 @@ export function migrate(database: Database.Database, directory: string): number 
         .all() as Pick<Migration, "version" | "name" | "checksum">[];
       for (const row of applied) {
         const source = migrations.find((item) => item.version === row.version);
-        if (!source || source.name !== row.name || source.checksum !== row.checksum) {
+        const checksumMatches =
+          source && (source.checksum === row.checksum || source.alternateChecksum === row.checksum);
+        if (!source || source.name !== row.name || !checksumMatches) {
           throw new Error(`Applied migration ${row.version} is missing or changed`);
         }
       }

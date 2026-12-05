@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync, writeFileSync, copyFileSync, mkdirSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync, copyFileSync, mkdirSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import Database from "better-sqlite3";
@@ -152,6 +152,26 @@ test("repository creates a persistent database and broadcasts only after success
         }),
     );
     assert.equal(changes, 1);
+  } finally {
+    f.close();
+  }
+});
+
+test("applied migrations tolerate LF vs CRLF checkout line-ending differences", () => {
+  const f = fixture();
+  try {
+    const first = join(f.directory, "001_initial.sql");
+    const lfSql = readFileSync(first, "utf8").replace(/\r\n/g, "\n");
+    writeFileSync(first, lfSql);
+    migrate(f.database, f.directory);
+
+    // Simulate a Windows git checkout converting .sql files to CRLF
+    writeFileSync(first, lfSql.replace(/\n/g, "\r\n"));
+    assert.equal(migrate(f.database, f.directory), 1);
+
+    // Changing actual SQL content still fails checksum verification
+    writeFileSync(first, `${lfSql}\n-- modified`);
+    assert.throws(() => migrate(f.database, f.directory), /missing or changed/);
   } finally {
     f.close();
   }
