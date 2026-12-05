@@ -130,7 +130,9 @@ export function saveResumeFile(
   } else if (input.fileBuffer) {
     buffer = Buffer.isBuffer(input.fileBuffer)
       ? input.fileBuffer
-      : Buffer.from(input.fileBuffer instanceof ArrayBuffer ? input.fileBuffer : (input.fileBuffer as Uint8Array));
+      : input.fileBuffer instanceof ArrayBuffer
+        ? Buffer.from(input.fileBuffer)
+        : Buffer.from(input.fileBuffer);
   } else {
     throw new Error("No source file or buffer provided to saveResumeFile");
   }

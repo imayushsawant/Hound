@@ -23,6 +23,7 @@ import {
   type CreateBoardInput,
   type UpdateBoardInput,
   type ApplicationStatus,
+  type WorkMode,
   type DesktopSettings,
   type ParityApplicationDTO,
   type ParityBoardDTO,

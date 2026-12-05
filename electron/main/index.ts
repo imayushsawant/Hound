@@ -22,18 +22,20 @@ import {
   getDefaultResumesRootDir,
   getResumesPathInfo,
   getResumesRootDir,
+  readResumeFile,
   resolveSafeResumePath,
   saveResumeFile,
   type SaveResumeInput,
 } from "./resumes";
 import { Scheduler } from "./scheduler";
-import { checkForUpdate, type UpdateInfo } from "./updater";
+import { checkForUpdate } from "./updater";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const rendererFile = join(here, "../renderer/index.html");
 const devURL = process.env.ELECTRON_RENDERER_URL;
 let repository: Repository | undefined;
 let scheduler: Scheduler | undefined;
+let maintenanceTimer: NodeJS.Timeout | undefined;
 let mainWindow: BrowserWindow | undefined;
 let quickAddWindow: BrowserWindow | undefined;
 let tray: Tray | undefined;
@@ -50,6 +52,7 @@ function trusted(event: Electron.IpcMainEvent | Electron.IpcMainInvokeEvent) {
     throw new Error("Untrusted IPC sender");
   }
 }
+
 function showWindow(quickAdd = false) {
   if (!mainWindow || mainWindow.isDestroyed()) createWindow();
   if (mainWindow!.isMinimized()) mainWindow!.restore();
@@ -73,7 +76,7 @@ function openQuickAddWindow() {
     alwaysOnTop: true,
     show: false,
     skipTaskbar: true,
-    backgroundColor: "#fafbf9",
+    backgroundColor: "#ffffff",
     webPreferences: {
       preload: join(here, "../preload/index.cjs"),
       contextIsolation: true,
@@ -119,13 +122,20 @@ function focusApp(route?: string) {
 }
 
 function createWindow() {
+  const initialTheme = (() => {
+    try {
+      return repository?.getDesktopSettings().theme === "dark" ? "dark" : "light";
+    } catch {
+      return "light";
+    }
+  })();
   const window = new BrowserWindow({
     width: 1440,
     height: 960,
     minWidth: 900,
     minHeight: 650,
     title: "Hound",
-    backgroundColor: "#fafbf9",
+    backgroundColor: initialTheme === "dark" ? "#101010" : "#ffffff",
     icon: join(here, "../renderer/hound.png"),
     autoHideMenuBar: true,
     show: false,
@@ -172,11 +182,12 @@ if (!gotLock) {
       }
     });
     try {
-      const initialWorkspace = repository.loadWorkspace();
-      const loginEnabled = (initialWorkspace.settings as any)?.launchOnLogin ?? true;
+      repository.purgeExpiredApplications();
+      const initialSettings = repository.getDesktopSettings();
+      const loginEnabled = initialSettings.launchOnLogin ?? true;
       app.setLoginItemSettings({ openAtLogin: loginEnabled });
-      if ((initialWorkspace.settings as any)?.resumesPath) {
-        currentCustomResumesPath = (initialWorkspace.settings as any).resumesPath;
+      if (initialSettings.resumesPath) {
+        currentCustomResumesPath = initialSettings.resumesPath;
       }
     } catch {}
     session.defaultSession.setPermissionRequestHandler((_contents, _permission, callback) =>
@@ -190,7 +201,7 @@ if (!gotLock) {
         responseHeaders: {
           ...details.responseHeaders,
           "Content-Security-Policy": [
-            `default-src 'self'; script-src 'self'${devURL ? " 'unsafe-inline'" : ""}; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'${development}; object-src 'none'; base-uri 'none'; frame-src 'none'`,
+            `default-src 'self'; script-src 'self'${devURL ? " 'unsafe-inline'" : ""}; style-src 'self' 'unsafe-inline'; img-src 'self' data: https: http:; connect-src 'self'${development}; object-src 'self' blob:; base-uri 'none'; frame-src 'self' blob:`,
           ],
         },
       });
@@ -203,7 +214,14 @@ if (!gotLock) {
         database: { ready: true, schemaVersion: repository!.schemaVersion },
       };
     });
-    registerDataIpcHandlers(ipcMain, repository!, trusted);
+    registerDataIpcHandlers(ipcMain, repository!, trusted, (updatedSettings) => {
+      if (updatedSettings.resumesPath !== undefined) {
+        currentCustomResumesPath = updatedSettings.resumesPath || null;
+      }
+      if (typeof updatedSettings.launchOnLogin === "boolean") {
+        app.setLoginItemSettings({ openAtLogin: updatedSettings.launchOnLogin });
+      }
+    });
     ipcMain.handle("workspace:load", (event) => {
       trusted(event);
       return repository!.loadWorkspace();
@@ -263,7 +281,7 @@ if (!gotLock) {
         buttonLabel: "Select Resume",
         properties: ["openFile"],
         filters: [
-          { name: "Resumes & Documents", extensions: ["pdf", "docx", "doc", "txt", "rtf"] },
+          { name: "Resumes & Documents", extensions: ["pdf", "doc", "docx"] },
           { name: "All Files", extensions: ["*"] },
         ],
       });
@@ -279,6 +297,15 @@ if (!gotLock) {
     ipcMain.handle("desktop:save-resume-file", (event, input: SaveResumeInput) => {
       trusted(event);
       return saveResumeFile(app.getPath("userData"), input, currentCustomResumesPath);
+    });
+    ipcMain.handle("desktop:read-resume-file", (event, relativePath: string) => {
+      trusted(event);
+      return readResumeFile(app.getPath("userData"), relativePath, currentCustomResumesPath);
+    });
+    ipcMain.handle("desktop:remove-resume-file", (event) => {
+      trusted(event);
+      // Physical cleanup happens safely when unreferenced via repository mutations/purge.
+      return true;
     });
     ipcMain.handle("desktop:open-resumes-folder", (event) => {
       trusted(event);
@@ -341,16 +368,10 @@ if (!gotLock) {
 
         currentCustomResumesPath = normalizedNew;
 
-        // Persist into workspace settings in repository
         try {
-          const workspace = repository!.loadWorkspace();
-          workspace.settings = {
-            ...workspace.settings,
-            resumesPath: normalizedNew || undefined,
-          };
-          repository!.saveWorkspace(workspace);
+          repository!.updateDesktopSettings({ resumesPath: normalizedNew || undefined });
         } catch (err) {
-          console.error("Failed to persist custom resumesPath into workspace", err);
+          console.error("Failed to persist custom resumesPath into settings", err);
         }
 
         return getResumesPathInfo(app.getPath("userData"), currentCustomResumesPath);
@@ -375,8 +396,12 @@ if (!gotLock) {
       iconPath: join(here, "../renderer/hound.png"),
     });
     scheduler.start();
+    maintenanceTimer = setInterval(() => {
+      try {
+        repository?.purgeExpiredApplications();
+      } catch {}
+    }, 60 * 60 * 1000);
 
-    // Background update check on startup
     setTimeout(async () => {
       try {
         const updateInfo = await checkForUpdate(app.getVersion());
@@ -432,6 +457,7 @@ app.on("before-quit", () => {
 app.on("will-quit", () => {
   globalShortcut.unregisterAll();
   tray?.destroy();
+  if (maintenanceTimer) clearInterval(maintenanceTimer);
   scheduler?.stop();
   repository?.close();
 });
