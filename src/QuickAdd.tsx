@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { ApplicationStatuses, type ApplicationStatus, type Company } from "./shared/api";
-import { ArrowRight, Check, HoundMark, X } from "./icons";
+import { ChevronRight, Check, X } from "./components/hound-icons";
+import { HoundMark } from "./components/hound-mark";
 
 interface CreatedApplicationInfo {
   id: number | string;
@@ -30,8 +31,7 @@ export function QuickAdd() {
   };
 
   useEffect(() => {
-    // Load companies for autocomplete if available
-    window.nudge?.listCompanies().then(setCompanies).catch(() => {});
+    window.hound?.listCompanies().then(setCompanies).catch(() => {});
 
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
@@ -64,15 +64,21 @@ export function QuickAdd() {
     setSubmitting(true);
     try {
       let createdId: number | string = Date.now();
-      if (window.nudge?.createApplication) {
+      if (window.hound?.createParityApplication) {
+        const created = await window.hound.createParityApplication({
+          company: compName,
+          role: roleName,
+          stage: status,
+          applied: status === "Saved" ? "" : new Date().toISOString().slice(0, 10),
+        });
+        if (created?.id) createdId = created.id;
+      } else if (window.nudge?.createApplication) {
         const created = await window.nudge.createApplication({
           company_name: compName,
           role: roleName,
           status,
         });
-        if (created?.id) {
-          createdId = created.id;
-        }
+        if (created?.id) createdId = created.id;
       }
       setCreatedApp({
         id: createdId,
@@ -87,50 +93,56 @@ export function QuickAdd() {
     }
   };
 
+  const header = (
+    <div
+      style={
+        {
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          marginBottom: "12px",
+          paddingBottom: "8px",
+          borderBottom: "1px solid #dce4f1",
+          WebkitAppRegion: "drag",
+        } as any
+      }
+    >
+      <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+        <HoundMark />
+        <span style={{ fontSize: "15px", fontWeight: 700, fontFamily: '"Manrope", sans-serif' }}>
+          Quick Add Application
+        </span>
+      </div>
+      <button
+        type="button"
+        onClick={handleClose}
+        style={
+          {
+            background: "transparent",
+            border: "none",
+            cursor: "pointer",
+            color: "#52617a",
+            display: "flex",
+            alignItems: "center",
+            padding: "4px",
+            WebkitAppRegion: "no-drag",
+          } as any
+        }
+        title="Close (Esc)"
+        aria-label="Close"
+      >
+        <X size={16} />
+      </button>
+    </div>
+  );
+
   if (createdApp) {
     return (
       <div className="quick-add-window">
-        <div
-          style={
-            {
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "space-between",
-              marginBottom: "12px",
-              paddingBottom: "8px",
-              borderBottom: "1px solid var(--border)",
-              WebkitAppRegion: "drag",
-            } as any
-          }
-        >
-          <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-            <HoundMark size={22} />
-            <span style={{ fontSize: "15px", fontWeight: 700 }}>Quick Add Application</span>
-          </div>
-          <button
-            type="button"
-            onClick={handleClose}
-            style={
-              {
-                background: "transparent",
-                border: "none",
-                cursor: "pointer",
-                color: "#8a9978",
-                display: "flex",
-                alignItems: "center",
-                padding: "2px",
-                WebkitAppRegion: "no-drag",
-              } as any
-            }
-            title="Close (Esc)"
-          >
-            <X size={16} />
-          </button>
-        </div>
-
+        {header}
         <div className="quick-add-success-body">
           <div className="quick-add-success-icon">
-            <Check size={22} strokeWidth={2.5} />
+            <Check size={22} />
           </div>
 
           <h2 className="quick-add-success-title">Application created</h2>
@@ -161,7 +173,7 @@ export function QuickAdd() {
               onClick={() => handleAddMoreDetails(createdApp.id)}
             >
               Add more details
-              <ArrowRight size={14} />
+              <ChevronRight size={14} />
             </button>
           </div>
 
@@ -175,44 +187,7 @@ export function QuickAdd() {
 
   return (
     <div className="quick-add-window">
-      <div
-        style={
-          {
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            marginBottom: "12px",
-            paddingBottom: "8px",
-            borderBottom: "1px solid var(--border)",
-            WebkitAppRegion: "drag",
-          } as any
-        }
-      >
-        <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-          <HoundMark size={22} />
-          <span style={{ fontSize: "15px", fontWeight: 700 }}>Quick Add Application</span>
-        </div>
-        <button
-          type="button"
-          onClick={handleClose}
-          style={
-            {
-              background: "transparent",
-              border: "none",
-              cursor: "pointer",
-              color: "#8a9978",
-              display: "flex",
-              alignItems: "center",
-              padding: "2px",
-              WebkitAppRegion: "no-drag",
-            } as any
-          }
-          title="Close (Esc)"
-        >
-          <X size={16} />
-        </button>
-      </div>
-
+      {header}
       <form
         onSubmit={handleSubmit}
         style={{
@@ -225,7 +200,7 @@ export function QuickAdd() {
         <div style={{ display: "flex", flexDirection: "column", gap: "5px" }}>
           <label
             htmlFor="quick-company"
-            style={{ fontSize: "13px", fontWeight: 600, color: "#4f603f" }}
+            style={{ fontSize: "13px", fontWeight: 600, color: "#17243a" }}
           >
             Company
           </label>
@@ -236,7 +211,7 @@ export function QuickAdd() {
             autoFocus
             value={company}
             onChange={(e) => setCompany(e.target.value)}
-            placeholder="e.g. Linear"
+            placeholder="e.g. Northstar"
             className="quick-add-input"
           />
           <datalist id="quick-add-company-list">
@@ -249,7 +224,7 @@ export function QuickAdd() {
         <div style={{ display: "flex", flexDirection: "column", gap: "5px" }}>
           <label
             htmlFor="quick-role"
-            style={{ fontSize: "13px", fontWeight: 600, color: "#4f603f" }}
+            style={{ fontSize: "13px", fontWeight: 600, color: "#17243a" }}
           >
             Role
           </label>
@@ -258,7 +233,7 @@ export function QuickAdd() {
             required
             value={role}
             onChange={(e) => setRole(e.target.value)}
-            placeholder="e.g. Senior Frontend Engineer"
+            placeholder="e.g. Product Designer"
             className="quick-add-input"
           />
         </div>
@@ -266,7 +241,7 @@ export function QuickAdd() {
         <div style={{ display: "flex", flexDirection: "column", gap: "5px" }}>
           <label
             htmlFor="quick-status"
-            style={{ fontSize: "13px", fontWeight: 600, color: "#4f603f" }}
+            style={{ fontSize: "13px", fontWeight: 600, color: "#17243a" }}
           >
             Status
           </label>
@@ -293,29 +268,19 @@ export function QuickAdd() {
             paddingTop: "8px",
           }}
         >
-          <span style={{ fontSize: "12px", color: "#748665" }}>
-            Press <kbd style={{ padding: "2px 5px", border: "1px solid #ccd6c0", borderRadius: "4px", fontSize: "11px", fontWeight: 600 }}>Enter</kbd> to save · <kbd style={{ padding: "2px 5px", border: "1px solid #ccd6c0", borderRadius: "4px", fontSize: "11px", fontWeight: 600 }}>Esc</kbd> to close
+          <span className="quick-add-footer-hint" style={{ marginTop: 0 }}>
+            Press <kbd>Enter</kbd> to save · <kbd>Esc</kbd> to close
           </span>
           <button
             type="submit"
             disabled={submitting || !company.trim() || !role.trim()}
+            className="quick-add-btn-primary"
             style={{
-              display: "inline-flex",
-              alignItems: "center",
-              gap: "6px",
-              padding: "7px 16px",
-              borderRadius: "6px",
-              border: "none",
-              background: "#4f6638",
-              color: "#ffffff",
-              fontSize: "13.5px",
-              fontWeight: 600,
-              cursor: "pointer",
               opacity: submitting || !company.trim() || !role.trim() ? 0.6 : 1,
             }}
           >
             <Check size={15} />
-            {submitting ? "Saving..." : "Save"}
+            {submitting ? "Saving…" : "Save"}
           </button>
         </div>
       </form>

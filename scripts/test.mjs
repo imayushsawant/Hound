@@ -9,6 +9,7 @@ const testFiles = [
   "tests/sources.test.ts",
   "tests/resumes.test.ts",
   "tests/updater.test.ts",
+  "tests/parity_repository.test.ts",
 ];
 const runner = process.env.TEST_WITH_ELECTRON ? electron : process.execPath;
 const result = spawnSync(

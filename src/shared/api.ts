@@ -1,6 +1,7 @@
 export const ApplicationStatuses = [
   "Saved",
   "Applied",
+  "Screening",
   "OA",
   "Interview",
   "Offer",
@@ -104,6 +105,12 @@ export interface Application {
   status: ApplicationStatus;
   location: string | null;
   work_mode: WorkMode | null;
+  employment?: string | null;
+  work_mode_v2?: string | null;
+  compensation?: string | null;
+  notes?: string | null;
+  outcome?: string | null;
+  deleted_at?: string | null;
   source: string | null;
   posting_url: string | null;
   applied_date: string | null;
@@ -117,6 +124,7 @@ export interface Application {
   next_action?: string;
   company_name?: string;
   technical_topics?: string;
+  follow_up_done?: number;
 }
 
 export interface Round {
@@ -126,12 +134,14 @@ export interface Round {
   type: string;
   title: string | null;
   scheduled_date: string | null;
+  scheduled_time?: string | null;
   status: RoundStatus;
   next_action: string | null;
   resume_used: string | null;
   prep_notes_md: string | null;
   interview_notes_md: string | null;
   topics_asked: string | null;
+  outcome?: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -148,12 +158,15 @@ export interface CreateCompanyInput {
   name: string;
   overview?: string | null;
   notes?: string | null;
+  domain?: string;
 }
 
 export interface UpdateCompanyInput {
   name?: string;
   overview?: string | null;
   notes?: string | null;
+  domain?: string;
+  touchApplications?: boolean;
 }
 
 export interface CreateApplicationInput {
@@ -163,6 +176,11 @@ export interface CreateApplicationInput {
   status?: ApplicationStatus;
   location?: string | null;
   work_mode?: WorkMode | null;
+  employment?: string | null;
+  work_mode_v2?: string | null;
+  compensation?: string | null;
+  notes?: string | null;
+  outcome?: string | null;
   source?: string | null;
   posting_url?: string | null;
   applied_date?: string | null;
@@ -179,6 +197,12 @@ export interface UpdateApplicationInput {
   status?: ApplicationStatus;
   location?: string | null;
   work_mode?: WorkMode | null;
+  employment?: string | null;
+  work_mode_v2?: string | null;
+  compensation?: string | null;
+  notes?: string | null;
+  outcome?: string | null;
+  deleted_at?: string | null;
   source?: string | null;
   posting_url?: string | null;
   applied_date?: string | null;
@@ -187,6 +211,8 @@ export interface UpdateApplicationInput {
   offer_package?: string | null;
   joining_date?: string | null;
   rejection_reason?: string | null;
+  follow_up_done?: boolean;
+  touch_updated?: boolean;
 }
 
 export interface CreateRoundInput {
@@ -195,12 +221,14 @@ export interface CreateRoundInput {
   type: string;
   title?: string | null;
   scheduled_date?: string | null;
+  scheduled_time?: string | null;
   status?: RoundStatus;
   next_action?: string | null;
   resume_used?: string | null;
   prep_notes_md?: string | null;
   interview_notes_md?: string | null;
   topics_asked?: string | null;
+  outcome?: string | null;
 }
 
 export interface UpdateRoundInput {
@@ -208,12 +236,14 @@ export interface UpdateRoundInput {
   type?: string;
   title?: string | null;
   scheduled_date?: string | null;
+  scheduled_time?: string | null;
   status?: RoundStatus;
   next_action?: string | null;
   resume_used?: string | null;
   prep_notes_md?: string | null;
   interview_notes_md?: string | null;
   topics_asked?: string | null;
+  outcome?: string | null;
 }
 
 export interface CreateBoardInput {
@@ -228,6 +258,86 @@ export interface UpdateBoardInput {
   url?: string | null;
   check_every_days?: number;
   last_checked_at?: string | null;
+}
+
+export interface DesktopSettings {
+  name: string;
+  country: string;
+  followUpDays: number;
+  notifications: boolean;
+  launchOnLogin: boolean;
+  schedulerEnabled: boolean;
+  resumesPath?: string;
+  theme?: "light" | "dark";
+  sidebarCollapsed?: boolean;
+  onboardingComplete?: boolean;
+  roleFamilies?: string[];
+  firstActionHintDismissed?: boolean;
+}
+
+export interface ParityRoundDTO {
+  id: string;
+  title: string;
+  date: string;
+  status: "Upcoming" | "Completed" | "Skipped";
+  time?: string;
+  nextAction?: string;
+  technicalTopics?: string;
+  outcome?: string;
+  prep: string;
+  notes: string;
+  type?: string;
+  resume?: string;
+}
+
+export interface ParityApplicationDTO {
+  id: string;
+  company: string;
+  role: string;
+  stage: ApplicationStatus;
+  location: string;
+  source: string;
+  url: string;
+  applied: string;
+  updated: string;
+  deletedAt?: string | null;
+  employment: string;
+  workMode?: string;
+  compensation?: string;
+  outcome?: string;
+  nextAction: string;
+  followUpDone: boolean;
+  resumeId: string | null;
+  resumeName: string;
+  notes: string;
+  offer: string;
+  joining?: string;
+  rejection: string;
+  rounds: ParityRoundDTO[];
+}
+
+export interface ParityCompanyDTO {
+  name: string;
+  domain: string;
+  overview: string;
+  notes: string;
+}
+
+export interface ParityBoardDTO {
+  id: string;
+  name: string;
+  url: string;
+  frequency: number;
+  checked: string;
+}
+
+export interface ParityWorkspaceDTO {
+  version: 1;
+  applications: ParityApplicationDTO[];
+  companies: ParityCompanyDTO[];
+  boards: ParityBoardDTO[];
+  settings: DesktopSettings;
+  demo: false;
 }
 
 export const channels = {
@@ -261,6 +371,25 @@ export const channels = {
   boardsCreate: "db:boards:create",
   boardsUpdate: "db:boards:update",
   boardsDelete: "db:boards:delete",
+
+  // Parity workspace & lifecycle
+  parityLoad: "parity:load",
+  parityUpdateSettings: "parity:update-settings",
+  parityCreateApplication: "parity:create-application",
+  parityUpdateApplication: "parity:update-application",
+  paritySoftDeleteApplication: "parity:soft-delete-application",
+  parityRestoreApplication: "parity:restore-application",
+  parityPurgeExpired: "parity:purge-expired",
+  parityUpdateCompany: "parity:update-company",
+  parityCreateRound: "parity:create-round",
+  parityUpdateRound: "parity:update-round",
+  parityReorderRounds: "parity:reorder-rounds",
+  parityDeleteRound: "parity:delete-round",
+  parityCreateBoard: "parity:create-board",
+  parityUpdateBoard: "parity:update-board",
+  parityDeleteBoard: "parity:delete-board",
+  parityImportWorkspace: "parity:import-workspace",
+  parityClearWorkspace: "parity:clear-workspace",
 } as const;
 
 export interface AppInfo {
@@ -300,6 +429,38 @@ export interface HoundAPI {
   createBoard(input: CreateBoardInput): Promise<Board>;
   updateBoard(id: number, input: UpdateBoardInput): Promise<Board>;
   deleteBoard(id: number): Promise<boolean>;
+
+  // Parity mutations
+  loadParityWorkspace(): Promise<ParityWorkspaceDTO>;
+  updateDesktopSettings(patch: Partial<DesktopSettings>): Promise<DesktopSettings>;
+  createParityApplication(input: {
+    company: string;
+    role: string;
+    stage: ApplicationStatus;
+    applied?: string;
+    location?: string;
+    employment?: string;
+    source?: string;
+    url?: string;
+  }): Promise<ParityApplicationDTO>;
+  updateParityApplication(id: string, patch: Partial<ParityApplicationDTO>): Promise<ParityApplicationDTO>;
+  softDeleteApplication(id: string): Promise<boolean>;
+  restoreApplication(id: string, expectedDeletedAt?: string): Promise<{ ok: boolean; expired?: boolean }>;
+  purgeExpiredApplications(): Promise<number>;
+  updateParityCompany(name: string, patch: Partial<ParityCompanyDTO>): Promise<ParityCompanyDTO>;
+  createParityRound(applicationId: string, input: {
+    title: string;
+    date: string;
+    time?: string;
+  }): Promise<ParityApplicationDTO>;
+  updateParityRound(applicationId: string, roundId: string, patch: Partial<ParityRoundDTO>): Promise<ParityRoundDTO>;
+  reorderParityRounds(applicationId: string, orderedRoundIds: string[]): Promise<ParityRoundDTO[]>;
+  deleteParityRound(applicationId: string, roundId: string): Promise<boolean>;
+  createParityBoard(input: { name: string; url: string; frequency: number }): Promise<ParityBoardDTO>;
+  updateParityBoard(id: string, patch: Partial<ParityBoardDTO>): Promise<ParityBoardDTO>;
+  deleteParityBoard(id: string): Promise<boolean>;
+  importParityWorkspace(rawJson: string): Promise<{ ok: boolean; format: "web" | "desktop"; error?: string }>;
+  clearParityWorkspace(): Promise<boolean>;
 }
 
 export type NudgeAPI = HoundAPI;

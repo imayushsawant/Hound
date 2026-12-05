@@ -2,6 +2,7 @@ import { contextBridge, ipcRenderer, webUtils } from "electron";
 import {
   channels,
   type NudgeAPI,
+  type ApplicationStatus,
   type CreateCompanyInput,
   type UpdateCompanyInput,
   type CreateApplicationInput,
@@ -10,6 +11,11 @@ import {
   type UpdateRoundInput,
   type CreateBoardInput,
   type UpdateBoardInput,
+  type DesktopSettings,
+  type ParityApplicationDTO,
+  type ParityBoardDTO,
+  type ParityCompanyDTO,
+  type ParityRoundDTO,
 } from "../../src/shared/api";
 import type { SaveResumeInput, UpdateInfo } from "../../src/desktop";
 
@@ -54,6 +60,51 @@ const api: NudgeAPI = {
   updateBoard: (id: number, input: UpdateBoardInput) =>
     ipcRenderer.invoke(channels.boardsUpdate, id, input),
   deleteBoard: (id: number) => ipcRenderer.invoke(channels.boardsDelete, id),
+
+  // Parity workspace
+  loadParityWorkspace: () => ipcRenderer.invoke(channels.parityLoad),
+  updateDesktopSettings: (patch: Partial<DesktopSettings>) =>
+    ipcRenderer.invoke(channels.parityUpdateSettings, patch),
+  createParityApplication: (input: {
+    company: string;
+    role: string;
+    stage: ApplicationStatus;
+    applied?: string;
+    location?: string;
+    employment?: string;
+    source?: string;
+    url?: string;
+  }) => ipcRenderer.invoke(channels.parityCreateApplication, input),
+  updateParityApplication: (id: string, patch: Partial<ParityApplicationDTO>) =>
+    ipcRenderer.invoke(channels.parityUpdateApplication, id, patch),
+  softDeleteApplication: (id: string) =>
+    ipcRenderer.invoke(channels.paritySoftDeleteApplication, id),
+  restoreApplication: (id: string, expectedDeletedAt?: string) =>
+    ipcRenderer.invoke(channels.parityRestoreApplication, id, expectedDeletedAt),
+  purgeExpiredApplications: () => ipcRenderer.invoke(channels.parityPurgeExpired),
+  updateParityCompany: (name: string, patch: Partial<ParityCompanyDTO>) =>
+    ipcRenderer.invoke(channels.parityUpdateCompany, name, patch),
+  createParityRound: (
+    applicationId: string,
+    input: { title: string; date: string; time?: string },
+  ) => ipcRenderer.invoke(channels.parityCreateRound, applicationId, input),
+  updateParityRound: (
+    applicationId: string,
+    roundId: string,
+    patch: Partial<ParityRoundDTO>,
+  ) => ipcRenderer.invoke(channels.parityUpdateRound, applicationId, roundId, patch),
+  reorderParityRounds: (applicationId: string, orderedRoundIds: string[]) =>
+    ipcRenderer.invoke(channels.parityReorderRounds, applicationId, orderedRoundIds),
+  deleteParityRound: (applicationId: string, roundId: string) =>
+    ipcRenderer.invoke(channels.parityDeleteRound, applicationId, roundId),
+  createParityBoard: (input: { name: string; url: string; frequency: number }) =>
+    ipcRenderer.invoke(channels.parityCreateBoard, input),
+  updateParityBoard: (id: string, patch: Partial<ParityBoardDTO>) =>
+    ipcRenderer.invoke(channels.parityUpdateBoard, id, patch),
+  deleteParityBoard: (id: string) => ipcRenderer.invoke(channels.parityDeleteBoard, id),
+  importParityWorkspace: (rawJson: string) =>
+    ipcRenderer.invoke(channels.parityImportWorkspace, rawJson),
+  clearParityWorkspace: () => ipcRenderer.invoke(channels.parityClearWorkspace),
 };
 
 contextBridge.exposeInMainWorld("hound", api);
@@ -81,6 +132,8 @@ contextBridge.exposeInMainWorld("houndDesktop", {
   openDataFolder: () => ipcRenderer.invoke("desktop:open-data-folder"),
   selectResumeFile: () => ipcRenderer.invoke("desktop:select-resume-file"),
   saveResumeFile: (input: SaveResumeInput) => ipcRenderer.invoke("desktop:save-resume-file", input),
+  readResumeFile: (relativePath: string) => ipcRenderer.invoke("desktop:read-resume-file", relativePath),
+  removeResumeFile: (relativePath: string) => ipcRenderer.invoke("desktop:remove-resume-file", relativePath),
   openResumesFolder: () => ipcRenderer.invoke("desktop:open-resumes-folder"),
   openPath: (targetPath: string) => ipcRenderer.invoke("desktop:open-path", targetPath),
   showItemInFolder: (targetPath: string) =>
